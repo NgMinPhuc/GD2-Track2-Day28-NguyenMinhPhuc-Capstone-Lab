@@ -1,0 +1,25 @@
+mcp_servers:
+  mcp_data:
+    transport: http
+    url: http://mcp-data:28112/mcp
+    auth_type: bearer_token
+    extra_headers:
+      - Authorization
+      - x-mcp-mcp_data-authorization
+      - traceparent
+  mcp_knowledge:
+    transport: http
+    url: http://mcp-knowledge:28113/mcp
+    auth_type: bearer_token
+    extra_headers:
+      - Authorization
+      - x-mcp-mcp_knowledge-authorization
+      - traceparent
+  mcp_actions:
+    transport: http
+    url: http://mcp-actions:28114/mcp
+    auth_type: bearer_token
+    extra_headers:
+      - Authorization
+      - x-mcp-mcp_actions-authorization
+      - traceparent
