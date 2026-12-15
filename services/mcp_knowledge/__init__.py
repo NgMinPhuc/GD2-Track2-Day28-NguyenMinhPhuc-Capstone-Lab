@@ -1,0 +1,1 @@
+"""mcp-knowledge service package."""
