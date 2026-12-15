@@ -1,4 +1,4 @@
-.PHONY: models up up-core up-data verify verify-cp1 verify-cp2 status stop test
+.PHONY: models up up-core up-data verify verify-cp1 verify-cp2 verify-cp3 status stop test
 
 PYTHON ?= python3
 COMPOSE = docker compose --profile core --profile data
@@ -22,7 +22,10 @@ verify-cp1:
 verify-cp2:
 	$(PYTHON) scripts/verify-cp2.py
 
-verify: verify-cp1 verify-cp2
+verify-cp3:
+	$(PYTHON) scripts/verify_cp3.py
+
+verify: verify-cp1 verify-cp2 verify-cp3
 
 status:
 	$(COMPOSE) ps
