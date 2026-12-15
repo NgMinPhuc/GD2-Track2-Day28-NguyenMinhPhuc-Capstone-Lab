@@ -1,0 +1,273 @@
+name: vin-day28
+
+networks:
+  core-net:
+    driver: bridge
+  agents-net:
+    driver: bridge
+  obs-net:
+    driver: bridge
+  sandbox-net:
+    driver: bridge
+    internal: true
+  models:
+    driver: bridge
+    internal: true
+
+volumes:
+  pg-data:
+  minio-data:
+  qdrant-data:
+  kafka-data:
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: vin-day28-postgres
+    profiles: ["core"]
+    restart: unless-stopped
+    mem_limit: 1g
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD}
+      CDC_PASSWORD: ${CDC_PASSWORD}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD}
+      LANGFUSE_DB_PASSWORD: ${LANGFUSE_DB_PASSWORD}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - core-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d capstone"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  minio:
+    image: coollabsio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: vin-day28-minio
+    profiles: ["core"]
+    restart: unless-stopped
+    mem_limit: 800m
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:28103:9000"
+      - "127.0.0.1:28104:9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - core-net
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+  minio-init:
+    image: coollabsio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: vin-day28-minio-init
+    profiles: ["core"]
+    restart: "no"
+    mem_limit: 256m
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing local/lake
+        mc mb --ignore-existing local/artifacts
+        mc mb --ignore-existing local/langfuse
+        echo "[minio-init] Buckets ready:"
+        mc ls local
+    networks:
+      - core-net
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    container_name: vin-day28-qdrant
+    profiles: ["core"]
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+    ports:
+      - "127.0.0.1:28107:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    networks:
+      - core-net
+      - agents-net
+      - obs-net
+
+  vllm-embedding:
+    build:
+      context: ./infra/embedding-server
+    image: vin-day28-embedding:local
+    container_name: vin-day28-vllm-embedding
+    profiles: ["core"]
+    restart: unless-stopped
+    mem_limit: 1500m
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      MODEL_PATH: /models/paraphrase-multilingual-MiniLM-L12-v2
+      SERVED_MODEL_NAME: embed
+    volumes:
+      - ./models:/models:ro
+    networks:
+      - models
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    container_name: vin-day28-litellm
+    profiles: ["core"]
+    restart: unless-stopped
+    mem_limit: 2g
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vllm-embedding:
+        condition: service_healthy
+    env_file:
+      - path: .llm.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      STORE_MODEL_IN_DB: "False"
+    command:
+      - --config
+      - /app/config.yaml
+      - --port
+      - "4000"
+      - --host
+      - 0.0.0.0
+    ports:
+      - "127.0.0.1:28108:4000"
+    volumes:
+      - ./infra/litellm/config.yaml:/app/config.yaml:ro
+    networks:
+      - core-net
+      - agents-net
+      - models
+      - obs-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 25s
+
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: vin-day28-kafka
+    profiles: ["core", "data"]
+    restart: unless-stopped
+    mem_limit: 1200m
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: "1"
+      KAFKA_HEAP_OPTS: "-Xmx512M -Xms256M"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - core-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 20s
+
+  connect:
+    image: quay.io/debezium/connect:3.2.0.Final
+    container_name: vin-day28-connect
+    profiles: ["data"]
+    restart: unless-stopped
+    mem_limit: 1300m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: vin-day28-connect
+      CONFIG_STORAGE_TOPIC: _debezium_configs
+      OFFSET_STORAGE_TOPIC: _debezium_offsets
+      STATUS_STORAGE_TOPIC: _debezium_status
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      HEAP_OPTS: "-Xmx512M -Xms256M"
+    ports:
+      - "127.0.0.1:28115:8083"
+    networks:
+      - core-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8083/connectors >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 25s
+
+  register-cdc:
+    image: quay.io/debezium/connect:3.2.0.Final
+    container_name: vin-day28-register-cdc
+    profiles: ["data"]
+    restart: "no"
+    mem_limit: 256m
+    depends_on:
+      connect:
+        condition: service_healthy
+    environment:
+      CONNECT_URL: http://connect:8083
+      CONNECTOR_NAME: vin-postgres-cdc
+      CDC_PASSWORD: ${CDC_PASSWORD}
+    volumes:
+      - ./infra/debezium/register-cdc.sh:/scripts/register-cdc.sh:ro
+    entrypoint: ["/bin/bash", "/scripts/register-cdc.sh"]
+    networks:
+      - core-net
