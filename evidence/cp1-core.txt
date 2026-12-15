@@ -1,0 +1,49 @@
+=== CP1 CORE VERIFICATION EVIDENCE ===
+Timestamp (UTC): 2026-12-15T09:39:34Z
+
+[1] Postgres + pgvector
+pg_isready: /var/run/postgresql:5432 - accepting connections
+wal_level: logical
+\dx:
+List of installed extensions
+  Name   | Version |   Schema   |                     Description                      
+---------+---------+------------+------------------------------------------------------
+ plpgsql | 1.0     | pg_catalog | PL/pgSQL procedural language
+ vector  | 1.0.0   | public     | vector data type and ivfflat and hnsw access methods
+(2 rows)
+roles (7): agent_app, agent_state, airflow, cdc, ingest, langfuse, litellm
+databases (5): agent, airflow, capstone, langfuse, litellm
+publication day28_publication:
+day28_publication|crm.accounts
+day28_publication|erp.credit_requests
+day28_publication|erp.orders
+PASS: Postgres + pgvector + roles + schemas + publication
+
+[2] MinIO (3 buckets)
+health/live: HTTP 200
+[2026-12-15 09:21:08 UTC]     0B artifacts/
+[2026-12-15 09:21:08 UTC]     0B lake/
+[2026-12-15 09:21:08 UTC]     0B langfuse/
+PASS: MinIO live and 3 buckets present (lake, artifacts, langfuse)
+
+[3] Qdrant (API key enforced)
+GET /collections without api-key -> HTTP 401 (rejected as expected)
+GET /collections with api-key    -> HTTP 200 ({"result":{"collections":[]},"status":"ok","time":0.000365164})
+PASS: Qdrant rejects missing api-key
+
+[4] vllm-embedding (384-dim) & LiteLLM Gateway
+GET /health/liveliness -> HTTP 200 ("I'm alive!")
+Wrong key -> HTTP 401 (rejected with 401)
+POST /v1/embeddings (model=embed, virtual key) -> HTTP 200, dim=384
+Virtual key budget (day28-agent-api): max_budget=$1.0, spend=$2.64e-05
+POST /v1/chat/completions (model=llm, virtual key) -> HTTP 200, model=llm, reply='Được!'
+GET /metrics/ -> HTTP 200, found 307 litellm_* series
+Sample metrics:
+litellm_accounting_pending 0.0
+litellm_accounting_parked 0.0
+litellm_accounting_oldest_pending_seconds 0.0
+litellm_accounting_batch_seconds_bucket{le="0.005"} 0.0
+litellm_accounting_batch_seconds_bucket{le="0.01"} 0.0
+PASS: LiteLLM + vllm-embedding checks
+
+=== CP1 VERIFICATION COMPLETE ===

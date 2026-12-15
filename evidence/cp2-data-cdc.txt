@@ -1,0 +1,47 @@
+=== CP2 DATA & CDC VERIFICATION EVIDENCE ===
+Timestamp (UTC): 2026-12-15T09:26:21Z
+
+[1] Deterministic Data Generator (2 runs -> identical checksum)
+Run 1 combined_sha256: e2c0f95f36fd33b08301e868a0fbd24da7a1aa0cebda47c657f097bac109d89e
+Run 2 combined_sha256: e2c0f95f36fd33b08301e868a0fbd24da7a1aa0cebda47c657f097bac109d89e
+Counts: {"accounts": 220, "credit_requests": 320, "documents": 45, "orders": 2200}
+Special docs verified: DOC-VENDOR-07 present, analyst-role docs=5
+PASS: Deterministic generation verified
+
+[2] Postgres Loaded Row Counts
+crm.accounts:220
+erp.orders:2200
+erp.credit_requests:320
+PASS: Postgres tables populated
+
+[3] Debezium Connector Status
+{
+  "name": "vin-postgres-cdc",
+  "connector": {
+    "state": "RUNNING",
+    "worker_id": "172.20.0.6:8083"
+  },
+  "tasks": [
+    {
+      "id": 0,
+      "state": "RUNNING",
+      "worker_id": "172.20.0.6:8083"
+    }
+  ],
+  "type": "source"
+}
+PASS: Debezium connector and task are RUNNING
+
+[4] Kafka vin.* Topics & Snapshot Message Counts
+  vin.crm.accounts: 220 messages
+  vin.erp.orders: 2200 messages
+  vin.erp.credit_requests: 320 messages
+PASS: All 3 vin.* topics exist with snapshot records
+
+[5] Live CDC Verification (UPDATE crm.accounts.credit_vnd -> Kafka vin.crm.accounts)
+Updated C-1001 credit_vnd: 913000000 -> 914000000 (and restored after check)
+Observed CDC event in 3.27s at offset 220:
+  op=u, before.credit_vnd=913000000, after.credit_vnd=914000000
+PASS: Live CDC event observed in vin.crm.accounts within seconds
+
+=== CP2 VERIFICATION COMPLETE ===
