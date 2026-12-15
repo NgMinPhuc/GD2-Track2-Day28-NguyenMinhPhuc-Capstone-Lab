@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import os
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 import httpx
 import psycopg
 from fastapi import FastAPI, Response
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from psycopg.rows import dict_row
 
@@ -282,7 +284,13 @@ def create_app(service: DataService | None = None) -> FastAPI:
     """Create the FastAPI application exposing /health, /metrics, and /mcp."""
     svc = service or DataService()
     mcp = build_mcp_server(svc)
-    app = FastAPI(title="mcp-data")
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with mcp.session_manager.run():
+            yield
+
+    app = FastAPI(title="mcp-data", lifespan=lifespan)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -292,7 +300,13 @@ def create_app(service: DataService | None = None) -> FastAPI:
     def metrics() -> Response:
         return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
-    app.mount("/", mcp.streamable_http_app())
+    app.mount(
+        "/",
+        mcp.streamable_http_app(
+            json_response=True,
+            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        ),
+    )
     return app
 
 

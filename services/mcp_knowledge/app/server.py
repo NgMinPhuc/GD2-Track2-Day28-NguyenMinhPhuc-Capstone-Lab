@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import os
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, Response
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from qdrant_client import QdrantClient
 from qdrant_client.models import FieldCondition, Filter, MatchAny, MatchValue
@@ -219,7 +221,13 @@ def create_app(service: KnowledgeService | None = None) -> FastAPI:
     """Create the FastAPI application exposing /health, /metrics, and /mcp."""
     svc = service or KnowledgeService()
     mcp = build_mcp_server(svc)
-    app = FastAPI(title="mcp-knowledge")
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with mcp.session_manager.run():
+            yield
+
+    app = FastAPI(title="mcp-knowledge", lifespan=lifespan)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -229,7 +237,13 @@ def create_app(service: KnowledgeService | None = None) -> FastAPI:
     def metrics() -> Response:
         return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
-    app.mount("/", mcp.streamable_http_app())
+    app.mount(
+        "/",
+        mcp.streamable_http_app(
+            json_response=True,
+            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        ),
+    )
     return app
 
 
