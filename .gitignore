@@ -5,6 +5,8 @@
 *.pem
 *.key
 volumes/
+models/
+data-gen/out/
 .work/
 __pycache__/
 *.pyc
