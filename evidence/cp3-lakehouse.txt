@@ -1,0 +1,9 @@
+CP3 Lakehouse + Airflow Verification (2026-12-16T16:28:23.697019+00:00)
+========================================================================
+[PASS] pipeline /health: {'status': 'ok'}
+[PASS] airflow /health: metadatabase=healthy
+[PASS] bronze replay idempotent: changed=False, rows=2746
+[PASS] publication: gold_version=5, rows=220, cdc_delay=61.739s
+[PASS] lineage events: count=5
+[PASS] Prometheus metrics present
+[PASS] Qdrant semantic search ('Ai được phê duyệt hạn mức tín dụng?'): top=DOC-CREDIT-07 category=credit title=Hồ sơ chứng từ khi đề nghị gia hạn thanh toán

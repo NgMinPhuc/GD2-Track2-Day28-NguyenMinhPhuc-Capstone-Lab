@@ -1,0 +1,10 @@
+# cp5-agent.txt @ 2026-12-16T16:17:45Z
+PASS agent-api /health
+PASS login with wrong password -> 401
+PASS /chat without token -> 401
+PASS viewer /chat/resume -> 403
+PASS viewer read_erp via /tools/call -> 403
+PASS unknown tool -> 404
+PASS sandbox probe reports runtime ({'kernel': '7.0.0-1021-aws', 'runtime': 'runc'})
+PASS sandbox has no network
+RESULT 8/8

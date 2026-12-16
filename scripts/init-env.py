@@ -18,7 +18,7 @@ ENV_EXAMPLE = ROOT / ".env.example"
 ENV_FILE = ROOT / ".env"
 
 # Keys that belong in .llm.env (user-supplied) rather than auto-generated in .env
-LLM_ONLY_KEYS = {"LLM_API_KEY", "LLM_MODEL"}
+LLM_ONLY_KEYS = {"LLM_API_KEY", "LLM_MODEL", "LITELLM_CONFIG"}
 
 
 def parse_env(path: Path) -> dict[str, str]:
@@ -36,6 +36,12 @@ def parse_env(path: Path) -> dict[str, str]:
 
 def generate_secret(key: str) -> str:
     token = secrets.token_hex(16)  # 32 hex characters (>= 24)
+    if key == "LANGFUSE_ENCRYPTION_KEY":
+        return secrets.token_hex(32)  # Langfuse requires exactly 64 hex chars
+    if key == "LANGFUSE_PUBLIC_KEY":
+        return f"pk-lf-{token}"
+    if key == "LANGFUSE_SECRET_KEY":
+        return f"sk-lf-{token}"
     if key == "LITELLM_MASTER_KEY":
         return f"sk-{token}"
     return token

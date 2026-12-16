@@ -2,7 +2,7 @@
 
 Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
 
-> Repo này **không chứa code chạy được**. Chỉ có đặc tả, pseudo code, hướng dẫn, bộ test chấp nhận (mô tả) và rubric. Compose, Dockerfile, SQL, Python, YAML cấu hình: nhóm tự viết.
+> Repo chứa cả đặc tả lẫn bản dựng của nhóm (CP1–CP7). Xem mục **Chạy nhanh** bên dưới.
 
 ## Bài toán
 
@@ -34,3 +34,39 @@ Prometheus + Grafana (SLO) ; Langfuse (+ClickHouse, Redis) trace
 ## Quy trình làm việc
 
 Một người tạo repo công khai của nhóm từ repo này (Use this template / fork), mời các bạn còn lại. Mỗi vai một nhánh, hợp nhất bằng Pull Request có review chéo (lịch sử commit là bằng chứng đóng góp). Điền [TEAM.md](TEAM.md). Không commit bí mật (`.env`, khóa mô hình): repo công khai, lộ khóa là bị trừ điểm nặng và khóa bị thu hồi.
+
+## Chạy nhanh (từ máy trống, Docker Desktop >= 12 GiB RAM)
+
+```bash
+git clone <repo> && cd <repo>
+python3 scripts/init-env.py                 # sinh .env (khóa ngẫu nhiên)
+printf 'LLM_API_KEY=...\nLLM_MODEL=openrouter/anthropic/claude-haiku-4.5\n' > .llm.env && chmod 600 .llm.env
+make up                                     # models -> core -> data -> MCP/agent -> quan sát (idempotent)
+make verify                                 # CP1..CP6 từng chặng, ghi evidence/
+make test                                   # 10 case chấp nhận qua POST /chat thật
+make test-unit                              # unit test (không cần Docker)
+make status / make stop
+```
+
+## Cổng (bind 127.0.0.1)
+
+| Dịch vụ | Cổng | Dịch vụ | Cổng |
+|---|---|---|---|
+| agent-api | 28101 | grafana | 28105 |
+| airflow | 28102 | prometheus | 28106 |
+| minio / console | 28103 / 28104 | qdrant | 28107 |
+| litellm | 28108 | langfuse | 28109 |
+| research-agent | 28111 | mcp-data / knowledge / actions | 28112 / 28113 / 28114 |
+| connect (Debezium) | 28115 | pipeline | 28116 |
+
+`sandbox-runner` (28117) chỉ nằm trong mạng nội bộ. Người dùng thử: `analyst` / `viewer` (mật khẩu trong `.env`: `ANALYST_PASSWORD`, `VIEWER_PASSWORD`).
+
+## Vai trò thành viên (theo lịch sử git)
+
+| Vai | Checkpoint | Người làm |
+|---|---|---|
+| A | CP1 Core, CP2 CDC | Do Quoc Khanh (dqk2210) |
+| B | CP3 Lakehouse + Airflow | Mai Le Ba Vuong (bavuong2005) |
+| C | CP4 Gateway, MCP, A2A | Vũ Quang Minh |
+| D | CP5 Agent, sandbox | Nguyễn Minh Phúc (NgMinPhuc) |
+| E | CP6 Quan sát, CP7 Tích hợp | Nguyễn Minh Phúc (NgMinPhuc) |

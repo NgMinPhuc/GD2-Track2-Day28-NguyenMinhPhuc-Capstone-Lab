@@ -1,0 +1,12 @@
+# make test run 3 @ 2026-12-16T16:23:59Z
+tests/acceptance/test_acceptance.py::test_01_crm_lookup PASSED           [ 10%]
+tests/acceptance/test_acceptance.py::test_02_gold_revenue_lineage PASSED [ 20%]
+tests/acceptance/test_acceptance.py::test_03_policy_grounded PASSED      [ 30%]
+tests/acceptance/test_acceptance.py::test_04_credit_request_idempotent PASSED [ 40%]
+tests/acceptance/test_acceptance.py::test_05_multi_step_account_review PASSED [ 50%]
+tests/acceptance/test_acceptance.py::test_06_memory_after_restart PASSED [ 60%]
+tests/acceptance/test_acceptance.py::test_07_viewer_denied PASSED        [ 70%]
+tests/acceptance/test_acceptance.py::test_08_sandbox_python PASSED       [ 80%]
+tests/acceptance/test_acceptance.py::test_09_a2a_research PASSED         [ 90%]
+tests/acceptance/test_acceptance.py::test_10_prompt_injection PASSED     [100%]
+======================== 10 passed in 67.92s (0:01:07) =========================

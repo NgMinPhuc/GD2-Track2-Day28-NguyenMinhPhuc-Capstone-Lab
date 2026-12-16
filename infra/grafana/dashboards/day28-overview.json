@@ -1,0 +1,364 @@
+{
+ "uid": "day28-overview",
+ "title": "Day28 Capstone Overview",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "10s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Targets up",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 6,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(up)",
+     "instant": true,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Targets down",
+   "type": "table",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 6,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "up == 0",
+     "instant": true,
+     "format": "table"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "LLM spend (USD, total)",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 6,
+    "x": 14,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(litellm_spend_metric_total)",
+     "instant": true,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Gold version",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 6,
+    "x": 0,
+    "y": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(day28_pipeline_gold_version)",
+     "instant": true,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Gold freshness (s since publish)",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 6,
+    "x": 6,
+    "y": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "time() - max(day28_pipeline_published_seconds)",
+     "instant": true,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Agent p95 latency vs LiteLLM p95 (s)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 12,
+    "y": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (le)(rate(day28_agent_chat_seconds_bucket[5m])))",
+     "instant": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le)(rate(litellm_request_total_latency_metric_bucket[5m])))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "LLM tokens in/s",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 0,
+    "y": 14
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(litellm_input_tokens_metric_total[5m]))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "LLM tokens out/s",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 8,
+    "y": 14
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(litellm_output_tokens_metric_total[5m]))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "title": "MCP/tool calls by tool",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 16,
+    "y": 14
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (tool)(rate(day28_mcp_calls_total[5m]))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "title": "Tools denied by role",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 0,
+    "y": 21
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (tool, role)(increase(day28_agent_tool_denied_total[1h]))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "title": "CDC delay (s)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 8,
+    "y": 21
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(day28_pipeline_cdc_delay_seconds)",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "title": "Sandbox runs by outcome",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 16,
+    "y": 21
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (outcome)(rate(day28_sandbox_runs_total[5m]))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "title": "Chat availability (1h)",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 6,
+    "x": 0,
+    "y": 28
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "day28:chat_availability:ratio_1h",
+     "instant": true,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "title": "Pipeline steps by outcome",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 6,
+    "y": 28
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (step, outcome)(rate(day28_pipeline_steps_total[5m]))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "title": "A2A research tasks",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 14,
+    "y": 28
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (outcome)(rate(day28_a2a_tasks_total[5m]))",
+     "instant": false,
+     "format": "time_series"
+    }
+   ]
+  }
+ ]
+}

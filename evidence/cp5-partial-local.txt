@@ -1,0 +1,13 @@
+# CP5 partial verification, 2026-12-16, Docker Desktop 29.8.1 (4.8 GiB RAM, runtime runc, kernel 7.0.14-linuxkit)
+# Scope: sandbox-runner real containers + agent-api image + Postgres checkpointer. NOT the full stack (no LLM key, <12 GiB RAM).
+PASS docker build sandbox-runner and agent-api images
+PASS sandbox: sum(1..1000) -> 500500, exit 0, runtime=runc
+PASS sandbox: outbound HTTP -> NET-BLOCKED (network_mode none)
+PASS sandbox: write to / -> OSError Errno 30 Read-only file system
+PASS sandbox: while True -> exit 137, timed_out=true after ~10.8s
+PASS sandbox: 400 MiB alloc with 128m limit -> exit 137, oom_killed=true
+PASS sandbox: no bearer -> 401; /probe -> {"kernel":"7.0.14-linuxkit","runtime":"runc"}
+PASS sandbox: no leftover containers after runs
+PASS agent-api image imports (incl. langfuse)
+PASS agent-api + real Postgres 16 checkpointer: /chat -> approval_required, /chat/resume -> done, 1 ERP call, thread has 4 messages
+NOT RUN: make up, make test (10 cases), CP6 Prometheus/Grafana/Langfuse (needs >=12 GiB Docker RAM and .llm.env)

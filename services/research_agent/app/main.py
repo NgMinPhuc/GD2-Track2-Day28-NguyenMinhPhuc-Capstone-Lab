@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from services.shared.auth import extract_bearer_token, issue_token
+from services.shared.mcp_http import call_tool_sync
 from services.shared.metrics import A2A_TASKS_COUNTER
 
 AGENT_CARD: dict[str, Any] = {
@@ -32,26 +33,8 @@ AGENT_CARD: dict[str, Any] = {
 
 def _default_search(query: str, bearer_token: str) -> list[dict[str, Any]]:
     mcp_url = os.environ.get("MCP_KNOWLEDGE_URL", "http://mcp-knowledge:28113/mcp")
-    payload = {
-        "jsonrpc": "2.0",
-        "id": str(uuid.uuid4()),
-        "method": "tools/call",
-        "params": {
-            "name": "search_documents",
-            "arguments": {"query": query, "top_k": 4},
-        },
-    }
-    headers = {
-        "Authorization": f"Bearer {bearer_token}",
-        "Accept": "application/json, text/event-stream",
-    }
-    with httpx.Client(timeout=20.0) as client:
-        resp = client.post(mcp_url, json=payload, headers=headers)
-        resp.raise_for_status()
-        data = resp.json()
-    result = data.get("result", {})
-    structured = result.get("structuredContent") or {}
-    return list(structured.get("hits", []))
+    result = call_tool_sync(mcp_url, bearer_token, "search_documents", {"query": query, "top_k": 4}, timeout=20.0)
+    return list(result.get("hits", [])) if isinstance(result, dict) else []
 
 
 def _default_llm(prompt: str) -> str:
