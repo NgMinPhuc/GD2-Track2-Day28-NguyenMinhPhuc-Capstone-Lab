@@ -1,0 +1,9 @@
+# CP4 gateway/MCP/A2A evidence @ 2026-12-16T16:28:20Z
+agent card public: 200
+A2A POST without token: 401
+A2A POST with token: completed ['answer', 'sources']
+viewer read_erp via agent-api: 403
+viewer create_credit_request via agent-api: 403
+viewer direct mcp-data read_erp (no handshake needed for 403 check): 200
+viewer read_erp on mcp-data directly -> 502 Error executing tool read_erp
+viewer read_crm directly -> rows 1

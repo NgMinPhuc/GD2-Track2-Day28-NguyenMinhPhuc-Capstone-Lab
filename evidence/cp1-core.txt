@@ -1,5 +1,5 @@
 === CP1 CORE VERIFICATION EVIDENCE ===
-Timestamp (UTC): 2026-12-15T09:39:34Z
+Timestamp (UTC): 2026-12-16T16:15:53Z
 
 [1] Postgres + pgvector
 pg_isready: /var/run/postgresql:5432 - accepting connections
@@ -21,23 +21,23 @@ PASS: Postgres + pgvector + roles + schemas + publication
 
 [2] MinIO (3 buckets)
 health/live: HTTP 200
-[2026-12-15 09:21:08 UTC]     0B artifacts/
-[2026-12-15 09:21:08 UTC]     0B lake/
-[2026-12-15 09:21:08 UTC]     0B langfuse/
+[2026-12-16 16:02:58 UTC]     0B artifacts/
+[2026-12-16 16:02:58 UTC]     0B lake/
+[2026-12-16 16:02:58 UTC]     0B langfuse/
 PASS: MinIO live and 3 buckets present (lake, artifacts, langfuse)
 
 [3] Qdrant (API key enforced)
 GET /collections without api-key -> HTTP 401 (rejected as expected)
-GET /collections with api-key    -> HTTP 200 ({"result":{"collections":[]},"status":"ok","time":0.000365164})
+GET /collections with api-key    -> HTTP 200 ({"result":{"collections":[{"name":"docs"}]},"status":"ok","time":8.841e-6})
 PASS: Qdrant rejects missing api-key
 
 [4] vllm-embedding (384-dim) & LiteLLM Gateway
 GET /health/liveliness -> HTTP 200 ("I'm alive!")
 Wrong key -> HTTP 401 (rejected with 401)
 POST /v1/embeddings (model=embed, virtual key) -> HTTP 200, dim=384
-Virtual key budget (day28-agent-api): max_budget=$1.0, spend=$2.64e-05
-POST /v1/chat/completions (model=llm, virtual key) -> HTTP 200, model=llm, reply='Được!'
-GET /metrics/ -> HTTP 200, found 307 litellm_* series
+Virtual key budget (day28-agent-api): max_budget=$1.0, spend=$0.0
+POST /v1/chat/completions (model=llm, virtual key) -> HTTP 200, model=llm, reply='OK'
+GET /metrics/ -> HTTP 200, found 430 litellm_* series
 Sample metrics:
 litellm_accounting_pending 0.0
 litellm_accounting_parked 0.0

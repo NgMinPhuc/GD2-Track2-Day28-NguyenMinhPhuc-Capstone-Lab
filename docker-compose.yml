@@ -176,7 +176,7 @@ services:
     ports:
       - "127.0.0.1:28108:4000"
     volumes:
-      - ./infra/litellm/config.yaml:/app/config.yaml:ro
+      - ${LITELLM_CONFIG:-./infra/litellm/config.yaml}:/app/config.yaml:ro
     networks:
       - core-net
       - agents-net

@@ -1,0 +1,74 @@
+# CP5: agent-api + sandbox-runner. Use together with docker-compose.yml (+ cp4, obs) via `make up`.
+services:
+  sandbox-runner:
+    build:
+      context: .
+      dockerfile: services/sandbox_runner/Dockerfile
+    container_name: vin-day28-sandbox-runner
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+      SANDBOX_IMAGE: python:3.12-alpine
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - agents-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28117/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  agent-api:
+    build:
+      context: .
+      dockerfile: services/agent_api/Dockerfile
+    container_name: vin-day28-agent-api
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      sandbox-runner:
+        condition: service_healthy
+    env_file:
+      - path: .litellm-keys.env
+        required: false
+    ports:
+      - "127.0.0.1:28101:28101"
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD}
+      AGENT_STATE_DATABASE_URL: postgresql://agent_state:${AGENT_DB_PASSWORD}@postgres:5432/agent
+      LITELLM_URL: http://litellm:4000
+      MCP_DATA_URL: http://mcp-data:28112/mcp
+      MCP_KNOWLEDGE_URL: http://mcp-knowledge:28113/mcp
+      MCP_ACTIONS_URL: http://mcp-actions:28114/mcp
+      SANDBOX_URL: http://sandbox-runner:28117
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+      RESEARCH_AGENT_URL: http://research-agent:28111
+      A2A_TOKEN: ${A2A_TOKEN}
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+    networks:
+      - agents-net
+      - core-net
+      - obs-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28101/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+networks:
+  agents-net:
+    external: true
+    name: vin-day28_agents-net
+  core-net:
+    external: true
+    name: vin-day28_core-net
+  obs-net:
+    external: true
+    name: vin-day28_obs-net

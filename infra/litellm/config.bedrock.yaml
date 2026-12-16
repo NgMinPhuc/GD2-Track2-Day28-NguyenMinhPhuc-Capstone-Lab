@@ -1,0 +1,34 @@
+# Bedrock variant: no API key, credentials come from the EC2 instance role (day28-lab-bedrock).
+# Select with LITELLM_CONFIG=./infra/litellm/config.bedrock.yaml (see docs in README).
+model_list:
+  - model_name: llm
+    litellm_params:
+      model: bedrock/converse/global.anthropic.claude-haiku-4-5-20251001-v1:0
+      aws_region_name: ap-southeast-1
+    model_info:
+      mode: chat
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000005
+
+  - model_name: embed
+    litellm_params:
+      model: openai/embed
+      api_base: http://vllm-embedding:8000/v1
+      api_key: local-embed-key
+    model_info:
+      mode: embedding
+      input_cost_per_token: 0.0
+      output_cost_per_token: 0.0
+
+litellm_settings:
+  callbacks: ["prometheus"]
+  require_auth_for_metrics_endpoint: false
+  drop_params: true
+  num_retries: 2
+  request_timeout: 60
+  set_verbose: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  store_prompts_in_spend_logs: false
+  database_connection_pool_limit: 10

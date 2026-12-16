@@ -2,7 +2,10 @@
 
 | Họ tên | MSSV | GitHub | Vai chính | Vai phụ |
 |---|---|---|---|---|
-| _(điền)_ | | | | |
+| Nguyễn Minh Phúc | 2A202603894 | NgMinPhuc | D (CP5 Agent, sandbox), E (CP6 Quan sát, CP7 Tích hợp/nộp bài) | Review CP3/CP4, sửa lỗi tích hợp |
+| Do Quoc Khanh | 2A202603823 | dqk2210 | A (CP1 Core, CP2 CDC) | |
+| Mai Le Ba Vuong | 2A202603872 | bavuong2005 | B (CP3 Lakehouse + Airflow) | |
+| Vũ Quang Minh | 2A202603727 | minh240804 | C (CP4 Gateway, MCP, A2A) | |
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.

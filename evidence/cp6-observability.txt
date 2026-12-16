@@ -1,0 +1,10 @@
+# cp6-observability.txt @ 2026-12-16T16:17:45Z
+PASS Prometheus targets up 10/10 (down: [])
+PASS alert rule ChatAvailabilityLow loaded
+PASS alert rule ChatLatencyP95High loaded
+PASS alert rule PipelineStalled loaded
+PASS alert rule PipelineErrors loaded
+PASS alert rule ScrapeDown loaded
+PASS Grafana dashboard has 15 panels (>= 12)
+PASS Langfuse healthy
+RESULT 8/8

@@ -89,7 +89,7 @@ def wait_oneshot_exit_zero(container: str, timeout: int = 120) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", choices=["core", "data", "all"], default="all")
+    parser.add_argument("--stage", choices=["core", "data", "agents", "obs", "all"], default="all")
     args = parser.parse_args()
 
     env = load_env(ROOT / ".env")
@@ -109,6 +109,15 @@ def main() -> None:
         wait_container_health("vin-day28-connect", timeout=180)
         wait_http("debezium-connect", "http://127.0.0.1:28115/connectors", timeout=120)
         wait_oneshot_exit_zero("vin-day28-register-cdc", timeout=120)
+
+    if args.stage == "agents":
+        for name, port in (("mcp-data", 28112), ("mcp-knowledge", 28113), ("mcp-actions", 28114), ("research-agent", 28111), ("agent-api", 28101)):
+            wait_http(name, f"http://127.0.0.1:{port}/health", timeout=180)
+
+    if args.stage == "obs":
+        wait_http("prometheus", "http://127.0.0.1:28106/-/ready", timeout=120)
+        wait_http("grafana", "http://127.0.0.1:28105/api/health", timeout=120)
+        wait_http("langfuse", "http://127.0.0.1:28109/api/public/health", timeout=300)
 
 
 if __name__ == "__main__":

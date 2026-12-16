@@ -1,5 +1,5 @@
 === CP2 DATA & CDC VERIFICATION EVIDENCE ===
-Timestamp (UTC): 2026-12-15T09:26:21Z
+Timestamp (UTC): 2026-12-16T16:15:55Z
 
 [1] Deterministic Data Generator (2 runs -> identical checksum)
 Run 1 combined_sha256: e2c0f95f36fd33b08301e868a0fbd24da7a1aa0cebda47c657f097bac109d89e
@@ -19,13 +19,13 @@ PASS: Postgres tables populated
   "name": "vin-postgres-cdc",
   "connector": {
     "state": "RUNNING",
-    "worker_id": "172.20.0.6:8083"
+    "worker_id": "172.18.0.7:8083"
   },
   "tasks": [
     {
       "id": 0,
       "state": "RUNNING",
-      "worker_id": "172.20.0.6:8083"
+      "worker_id": "172.18.0.7:8083"
     }
   ],
   "type": "source"
@@ -40,7 +40,7 @@ PASS: All 3 vin.* topics exist with snapshot records
 
 [5] Live CDC Verification (UPDATE crm.accounts.credit_vnd -> Kafka vin.crm.accounts)
 Updated C-1001 credit_vnd: 913000000 -> 914000000 (and restored after check)
-Observed CDC event in 3.27s at offset 220:
+Observed CDC event in 3.08s at offset 220:
   op=u, before.credit_vnd=913000000, after.credit_vnd=914000000
 PASS: Live CDC event observed in vin.crm.accounts within seconds
 

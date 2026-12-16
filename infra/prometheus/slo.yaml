@@ -1,0 +1,38 @@
+groups:
+  - name: day28-slo-recording
+    rules:
+      - record: day28:chat_availability:ratio_1h
+        expr: |
+          sum(increase(day28_agent_chats_total{outcome="ok"}[1h]))
+            / clamp_min(sum(increase(day28_agent_chats_total[1h])), 1)
+      - record: day28:chat_latency_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(day28_agent_chat_seconds_bucket[5m])))
+
+  - name: day28-slo-alerts
+    rules:
+      - alert: ChatAvailabilityLow
+        expr: day28:chat_availability:ratio_1h < 0.99 and sum(increase(day28_agent_chats_total[1h])) >= 10
+        for: 1m
+        labels: {severity: page}
+        annotations: {summary: "Chat availability < 99% over 1h"}
+      - alert: ChatLatencyP95High
+        expr: day28:chat_latency_p95:5m > 20 and sum(increase(day28_agent_chat_seconds_count[5m])) >= 5
+        for: 1m
+        labels: {severity: ticket}
+        annotations: {summary: "Agent chat p95 latency > 20s"}
+      # Heartbeat of the Airflow DAG: bronze must report an ok run. NOT a "time since last publish" alert:
+      # Gold only changes when the source changes, so an idle system would page falsely.
+      - alert: PipelineStalled
+        expr: sum(increase(day28_pipeline_steps_total{step="bronze",outcome="ok"}[15m])) == 0
+        for: 1m
+        labels: {severity: page}
+        annotations: {summary: "No successful bronze step in 15 minutes (Airflow stalled?)"}
+      - alert: PipelineErrors
+        expr: sum(increase(day28_pipeline_steps_total{outcome=~"error|failed"}[10m])) > 0
+        labels: {severity: ticket}
+        annotations: {summary: "A pipeline step errored in the last 10 minutes"}
+      - alert: ScrapeDown
+        expr: up == 0
+        for: 1m
+        labels: {severity: page}
+        annotations: {summary: "Target {{ $labels.job }} is down"}
